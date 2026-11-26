@@ -81,6 +81,19 @@ Each service gets a static address on `traefik_proxy`, so IPs don't move around 
 
 Databases go on their own small networks shared only with the app that uses them, not on `traefik_proxy`.
 
+### Firewalling published ports with ufw
+
+Docker publishes ports by rewriting the destination to the container's address before the host's `INPUT` chain, so a normal `ufw allow 222/tcp` (an `ALLOW IN` rule) does nothing for them. With [ufw-docker](https://github.com/chaifeng/ufw-docker) installed, traffic to a published port goes through `FORWARD` instead, and the rule has to name the **container's IP and the container's port**, not the host port:
+
+```bash
+sudo ufw route allow proto tcp to 172.18.0.75 port 22   # host port 222 -> Forgejo's SSH on 22
+```
+
+This is why pinned IPs matter. Two traps:
+
+- **A container on several networks** publishes its ports through one of them, picked by name order unless you set `gw_priority`. If that network's IP floats, a restart moves the container and the rule silently stops matching. Set `gw_priority: 1` on the pinned network.
+- **`ufw-docker allow <container>`** adds a rule for every network's IP, floating ones included. Write the `ufw route allow` rule by hand against the pinned IP instead.
+
 ## Secrets
 
 Passwords and API tokens are [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/), one file each in `secrets/` (owned by root, mode `600`). They are mounted into containers at `/run/secrets/<name>` and are never written into the compose files:

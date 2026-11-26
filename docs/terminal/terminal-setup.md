@@ -11,7 +11,7 @@ Link: [ghostty.org](https://ghostty.org)
 Fast, native, and needs very little config. Mine is the whole file:
 
 ```ini title="~/.config/ghostty/config"
-theme = catppuccin-macchiato.conf
+theme = Catppuccin Macchiato
 font-family = SpaceMono Nerd Font
 font-size = 16
 shell-integration-features = ssh-terminfo,ssh-env
@@ -219,6 +219,16 @@ The `zstyle` line adds a dim "Completing …" header above each group of complet
 
     As a headstart, this is my dotfiles repo, and you can see how some templating has been handled for use across hypatia and a few other linux machines/mac etc: [Kiyam/dotfiles](https://github.com/Kiyam/dotfiles)
 
+    The repo has a `Brewfile` with every Homebrew package the configs rely on, so setting up a new Mac is three commands after installing the Xcode command line tools and Homebrew:
+
+    ```bash
+    brew install chezmoi
+    chezmoi init --apply <github-user>                    # clones <github-user>/dotfiles
+    brew bundle --file="$(chezmoi source-path)/Brewfile"
+    ```
+
+    The Brewfile only lists what the configs actually call, not everything installed on my Mac. Things Homebrew doesn't ship (Claude Code, oh-my-zsh and its plugins, rustup, node through nvm, Hunk, the `uv tool` installs) are listed in the repo's README. Claude Code and Herdr plugins install themselves during `chezmoi apply` once `claude` and `herdr` are on the PATH, so run `chezmoi apply` again if they were missing the first time.
+
 ## Smaller swaps
 
 Same idea as `eza` and `bat`: better versions of everyday tools.
@@ -240,7 +250,7 @@ Everything uses [Catppuccin](https://catppuccin.com) **Macchiato**, so the termi
 
 | Where | How |
 |---|---|
-| Ghostty | `theme = catppuccin-macchiato.conf` |
+| Ghostty | `theme = Catppuccin Macchiato` (built into Ghostty, no theme file needed) |
 | File colours (`eza`, completions) | `export LS_COLORS="$(vivid generate catppuccin-macchiato)"` |
 | fzf | The `FZF_DEFAULT_OPTS` colours above |
 | tmux ([old setup](tmux-herdr.md#tmux)) | The [catppuccin/tmux](https://github.com/catppuccin/tmux) plugin with `@catppuccin_flavor "macchiato"` |

@@ -92,5 +92,12 @@ The alternative is passing through a whole SATA or HBA controller as a PCI devic
 ## Small things worth doing
 
 - **`qemu-guest-agent`** in every VM (`apt install qemu-guest-agent`, then tick *QEMU Guest Agent* under *Options*). Proxmox can then shut the VM down cleanly, show its IP, and freeze its filesystems for consistent snapshot backups.
+
+    !!! warning "Filesystem freeze can hang the VM"
+        In a VM with lots of disks pooled under mergerfs (a FUSE filesystem), the backup's freeze never finished. The guest agent got stuck, the thaw timed out, and every filesystem frozen before the stuck one stayed frozen until morning: services hung and the VM wouldn't shut down until `qm stop`. If a VM's backup only covers its root disk, crash-consistent is fine, so turn the freeze off for that VM and keep the agent:
+
+        ```bash
+        qm set <vmid> --agent enabled=1,freeze-fs-on-backup=0
+        ```
 - **`iothread=1`** with the *VirtIO SCSI single* controller gives each disk its own I/O thread.
 - **Start order** under *Options → Start/Shutdown order*: start the NAS first and the Docker host a minute later, so the SMB mounts are there when containers start.

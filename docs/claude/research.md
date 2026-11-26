@@ -223,14 +223,15 @@ To install, put the skill folders in `~/.claude/skills/` and start a new Claude 
 
 ### 7. The nightly job
 
-The digest and the ingest queue run every morning on a server, as a **systemd user timer**. It started as a scheduled task in the Claude desktop app on the Mac. That only ran when the laptop was awake and the app was open, so mornings after a closed lid had no digest. A server is always on.
+The digest and the ingest queue run overnight on a server, as a **systemd user timer**. It started as a scheduled task in the Claude desktop app on the Mac. That only ran when the laptop was awake and the app was open, so mornings after a closed lid had no digest. A server is always on.
 
 What a run does:
 
 1. Pull the vault.
-2. **On weekdays**, write today's digest (`/research-digest`). arXiv only sends new listings Monday to Friday.
-3. Ingest each **ticked paper**, then each item in the **Zotero Ingest inbox**. Each one gets its **own Claude session** (`/research-ingest daily --one`, `/research-ingest inbox --one`), so every paper starts with a fresh context. There's a cap of 40 a night.
-4. Push.
+2. Ingest each **ticked paper**, then each item in the **Zotero Ingest inbox**. Each one gets its **own Claude session** (`/research-ingest daily --one`, `/research-ingest inbox --one <key>`), so every paper starts with a fresh context. There's a cap of 40 a night on weekdays and none at weekends.
+3. **On weekdays after 03:00**, write today's digest (`/research-digest`) between papers, once arXiv's listings are out. arXiv only sends new listings Monday to Friday. If a weekday was missed, the skill backfills it from arXiv's `pastweek` listing.
+4. Stop at 09:00 on weekdays, so the day's usage is left for me. Whatever is left carries over to the next night.
+5. Push.
 
 **a) Give the server its own git key.** Create a deploy key that can only access the vault repo, and add it to the repo with write access:
 
@@ -246,22 +247,38 @@ git clone <your-private-git-url> ~/Research
 
 ```sh title="~/.local/bin/research-digest-cron"
 #!/bin/sh
-# Write today's arXiv digest, then process ticked papers and the Zotero Ingest inbox,
-# one per Claude session. Exit 1 = usage limit (systemd retries later);
+# Overnight (systemd user timer, 23:00, 04:00 and 07:00 local): process ticked papers and the
+# Zotero Ingest inbox, one per Claude session, and write the day's arXiv digest once listings
+# are out (after 03:00). Starting at 23:00 gives two 5-hour usage windows before 09:00.
+# Exit 1 = usage limit (systemd retries later);
 # exit 2 = needs a human (git conflict, unpushed work, rejected key; no retry).
+export TZ=Europe/Paris                   # all clock checks (and the digest's date) in my time
 export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
 export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/research_deploy -o IdentitiesOnly=yes -o BatchMode=yes"
 cd "$HOME/Research" || exit 2
 TOOLS="Bash,Read,Write,Edit,Glob,Grep,WebFetch,mcp__zotero,mcp__mcp-ads-arxiv"
-MAX_TICKS=40                             # nightly cap, ticks + inbox together
+MAX_TICKS=40                             # weekday cap, ticks + inbox together
+[ "$(date +%u)" -ge 6 ] && MAX_TICKS=100000  # weekends: drain the backlog
 SESSION_TIMEOUT=${SESSION_TIMEOUT:-45m}  # one hung session must not eat the night
 INGEST_COLLECTION=<ingest-collection-key>
+
+# Weekdays 09:00–23:00 the usage is mine: no new sessions, no retries. A session already
+# running finishes. DAYTIME_OK=1 overrides for a manual run.
+daytime() { [ -z "$DAYTIME_OK" ] && [ "$(date +%u)" -le 5 ] && [ "$(date +%H)" -ge 9 ] && [ "$(date +%H)" -lt 23 ]; }
+# arXiv mails Mon–Fri, posted ~02:00 Paris. Write the digest once a day after 03:00; the skill
+# backfills weekdays missed in the last 5, so "today's file exists" means done.
+digest() {
+    [ "$(date +%u)" -le 5 ] && [ "$(date +%H)" -ge 3 ] && [ "$(date +%H)" -lt 23 ] && [ ! -e "daily/digest_$(date +%F).md" ] || return 0
+    run "/research-digest" || exit 1
+}
 
 run() {  # $1 = prompt
     out=$(printf '%s\n' "$1" | timeout "$SESSION_TIMEOUT" claude -p --allowedTools "$TOOLS" 2>&1); rc=$?
     printf '%s\n' "$out"
     [ "$rc" -eq 124 ] && echo "session timed out after $SESSION_TIMEOUT"
-    case "$out" in *"hit your session limit"*|*"usage limit"*) echo "usage limit: will retry"; exit 1;; esac
+    case "$out" in *"hit your session limit"*|*"usage limit"*)
+        daytime && { echo "usage limit: weekday daytime, no retry"; exit 0; }
+        echo "usage limit: will retry"; exit 1;; esac
     return $rc
 }
 pull() {  # commit leftovers of a killed session, pull; on failure leave the repo clean and stop
@@ -286,12 +303,14 @@ zotero_ingest() {  # prints "<count> <oldest key>" for unblocked Ingest items; "
         END {if (code==401 || code==403) print "rejected"; else if (code!=200) print -1; else print (n?n:0), k}'
 }
 
+daytime && { echo "weekday daytime: not starting (DAYTIME_OK=1 to override)"; exit 0; }
 pull
-[ "$(date -u +%u)" -le 5 ] && { run "/research-digest" || exit 1; }  # arXiv mails Mon-Fri only
+digest
 
 i=0; last=""
 while [ "$i" -lt "$MAX_TICKS" ]; do          # 1) ticked papers in the digests
-    pull
+    daytime && { echo "09:00 reached: stopping, the rest carries to tonight"; break; }
+    pull; digest
     t=$(next_tick)
     [ -z "$t" ] && { echo "no pending ticks"; break; }
     [ "$t" = "$last" ] && { echo "tick not marked done or blocked: $t - stopping"; break; }
@@ -302,6 +321,8 @@ done
 
 last=""
 while [ "$i" -lt "$MAX_TICKS" ]; do          # 2) the Zotero Ingest inbox
+    daytime && { echo "09:00 reached: stopping, the rest carries to tonight"; break; }
+    digest
     set -- $(zotero_ingest)
     case "$1" in
         rejected) echo "Zotero rejected the API key"; exit 2;;
@@ -310,7 +331,7 @@ while [ "$i" -lt "$MAX_TICKS" ]; do          # 2) the Zotero Ingest inbox
     esac
     [ "$2" = "$last" ] && { echo "Ingest item $2 not filed or blocked - stopping"; break; }
     last=$2
-    run "/research-ingest inbox --one"
+    run "/research-ingest inbox --one $2"    # the same item the loop guard tracks
     i=$((i+1))
 done
 
@@ -326,10 +347,12 @@ fi
 
     ```ini
     [Unit]
-    Description=Run the arXiv digest (weekdays) + ingest (daily) each morning
+    Description=Overnight ingest from 23:00, arXiv digest after 03:00 on weekdays (07:00 retry if arXiv is late)
 
     [Timer]
-    OnCalendar=*-*-* 03:30:00 UTC
+    OnCalendar=*-*-* 23:00:00 Europe/Paris
+    OnCalendar=*-*-* 04:00:00 Europe/Paris
+    OnCalendar=*-*-* 07:00:00 Europe/Paris
     Persistent=true
     RandomizedDelaySec=5min
 
@@ -344,16 +367,17 @@ fi
     Description=Nightly arXiv digest + ticked-paper ingest into ~/Research
     Wants=network-online.target
     After=network-online.target
-    # Retry after a usage limit (exit 1): every 75 min, at most 5 starts a day.
+    # Retry after a usage limit (exit 1) every 20 min, so a usage window that resets
+    # mid-night is picked up quickly. 100 > 24h / 20 min, so the start limit never blocks a retry.
     StartLimitIntervalSec=24h
-    StartLimitBurst=5
+    StartLimitBurst=100
 
     [Service]
     Type=oneshot
     ExecStart=%h/.local/bin/research-digest-cron
     TimeoutStartSec=6h
     Restart=on-failure
-    RestartSec=75min
+    RestartSec=20min
     # Exit 2 = needs a human (git conflict / unpushed work): fail visibly, don't retry.
     RestartPreventExitStatus=2
     ```
@@ -364,6 +388,15 @@ systemctl --user daemon-reload
 systemctl --user enable --now research-digest.timer
 systemctl --user start research-digest          # optional: run once now to test
 ```
+
+!!! info "Why three start times"
+    Each start has its own job:
+
+    - **23:00** opens the night. Weekday runs may use 23:00–09:00, which is ten hours, or two 5-hour usage windows. Starting at 23:00 means the first window resets around 04:00, and the second is used up by the 09:00 cutoff.
+    - **04:00** writes the digest. arXiv posts new listings around 02:00 Paris time, and the script only writes the digest after 03:00. If the 23:00 run ran out of papers and exited cleanly, nothing would retry it, so the digest needs its own start. It also lines up with the second usage window.
+    - **07:00** catches a late arXiv mailing. If today's digest still doesn't exist, it tries again before the cutoff.
+
+    Extra starts are safe. The service is `Type=oneshot`, so if a run is still going when the timer fires, systemd doesn't start a second copy. The running loop checks for the digest before each paper anyway. Usage limits are handled separately: the script exits 1 and systemd retries every 20 minutes, so a window that resets mid-night is picked up quickly.
 
 **e) Check on it:**
 
@@ -377,9 +410,13 @@ Choices in the script and units worth copying:
 
 | What | Why |
 |---|---|
-| 03:30 UTC, daily | After arXiv's daily posting, and clear of the nightly [Proxmox backup](../files/backups.md#the-night). Weekends only ingest. |
+| Starts at 23:00, 04:00 and 07:00 | Two usage windows for ingest, a digest once arXiv's listings are out, and a retry for late mailings. See *Why three start times* above. |
+| `TZ=Europe/Paris` and `Europe/Paris` in the timer | Every clock check, and the digest's date, follows my time and daylight saving, not the server's UTC. |
+| Weekday 09:00 cutoff | Daytime usage is mine. No new sessions or retries start, and the rest carries over to the next night. `DAYTIME_OK=1 research-digest-cron` overrides it for a manual run. |
+| No cap at weekends | Weekends drain the backlog, retrying after every usage limit. |
+| Backfill from `pastweek` | A missed weekday (server off, arXiv late) is filled in on the next run, so no digest goes missing. |
 | `Persistent=true` | A run missed while the server was off happens as soon as it's back. |
-| Exit 1 → retry every 75 min, 5 times a day | Covers hitting a Claude usage limit: 75 minutes × 5 spans the 5-hour limit window. |
+| Exit 1 → retry every 20 min | Covers hitting a Claude usage limit: the next window is picked up within 20 minutes of resetting. |
 | Exit 2 → `RestartPreventExitStatus=2` | Git conflicts, unpushed work or a rejected API key need a human. The run fails visibly instead of retrying. |
 | One paper per `claude -p` session | Fresh context per paper, so a long night can't run out of context. |
 | `timeout 45m` per session | A hung session can't use up the whole night. |

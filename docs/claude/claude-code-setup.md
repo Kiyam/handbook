@@ -29,10 +29,17 @@ Plugins listed in `settings.json` also need installing. A `run_onchange` script 
 #!/bin/sh
 PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 command -v claude >/dev/null || exit 0
-for p in claude-md-management pyright-lsp session-report; do
+set -e
+for p in claude-md-management pyright-lsp session-report swift-lsp; do
   claude plugin install "$p@claude-plugins-official" >/dev/null
 done
+# Third-party marketplaces are declared in settings.json (extraKnownMarketplaces)
+for p in caveman@caveman ponytail@ponytail; do
+  claude plugin install "$p" >/dev/null
+done
 ```
+
+`swift-lsp` is installed everywhere but only switched on on macOS: the `settings.json` template adds it to `enabledPlugins` inside `{{ if eq .chezmoi.os "darwin" }}`.
 
 Other settings worth knowing about:
 

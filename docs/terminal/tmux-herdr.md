@@ -14,6 +14,8 @@ Herdr describes itself as an "agent multiplexer that lives in your terminal": a 
 brew install herdr
 ```
 
+Herdr passes the kitty graphics protocol through, so inline images (`kitten icat`, image previews in Neovim) work inside its panes. It sets `TERM_PROGRAM=herdr`, though, so tools that decide from the environment whether the terminal can show images may need forcing. In snacks.nvim that's `image.force = true`.
+
 My config tones the UI down, uses the terminal's colours (so it inherits Ghostty's Catppuccin palette), and binds keys for three plugins:
 
 ```toml title="~/.config/herdr/config.toml"

@@ -114,6 +114,7 @@ From the official `claude-plugins-official` marketplace, which is available by d
 | `claude-md-management` | Audit and update `CLAUDE.md` files. |
 | `pyright-lsp` | Gives Claude Pyright's language server for Python: go-to-definition, references and type errors, instead of grepping. |
 | `session-report` | An HTML report of a session's token use, cache hits, subagents and skills, built from the transcripts in `~/.claude/projects`. |
+| `swift-lsp` | The same for Swift, through SourceKit-LSP. Only switched on on macOS, where Xcode's toolchain provides it. |
 
 Install them from inside Claude Code with `/plugin`, or from a shell:
 
@@ -121,6 +122,7 @@ Install them from inside Claude Code with `/plugin`, or from a shell:
 claude plugin install claude-md-management@claude-plugins-official
 claude plugin install pyright-lsp@claude-plugins-official      # also needs pyright: uv tool install pyright
 claude plugin install session-report@claude-plugins-official
+claude plugin install swift-lsp@claude-plugins-official        # macOS, uses Xcode's sourcekit-lsp
 ```
 
 And these are installed but **off by default**, switched on per project when a project needs them:
@@ -141,3 +143,20 @@ To turn one on for a single project, add it to that project's `.claude/settings.
 ```
 
 The global on/off list lives in `settings.json`, which chezmoi manages. A small script installs the enabled plugins on each machine; see [One config, three machines](claude-code-setup.md#one-config-three-machines).
+
+## My own mod: agents-pane
+
+A mod is a plugin that changes Claude Code's own interface. `agents-pane` adds a side pane listing what subagents and background shells are doing right now: each one's state (running, background, done, failed), how long it's been going, and its latest tool call on one line. Each section shows the 6 newest entries and scrolls with buttons.
+
+It lives in my dotfiles at `~/.claude/mods/agents-pane` and isn't in a marketplace. Claude Code loads it from that folder through an environment variable in `settings.json`:
+
+```json title="~/.claude/settings.json (excerpt)"
+{
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/agents-pane"
+  }
+}
+```
+
+The pane doesn't open at session start. `/agents-pane` toggles it, so it's only there when lots of agents are running.
+
