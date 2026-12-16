@@ -2,9 +2,9 @@
 
 How the rest of my [Claude Code](https://docs.anthropic.com/en/docs/claude-code) is set up. [Plugins](plugins.md), [skills](skills.md) and the [research wiki](research.md) have their own pages.
 
-## One config, three machines
+## One config, every machine
 
-I run Claude Code on the Mac and on two servers, the servers reached through [Herdr](../terminal/tmux-herdr.md#remote-machines). Everything under `~/.claude/` that I care about is in my [chezmoi](../terminal/terminal-setup.md#chezmoi) dotfiles, so all three behave the same:
+I run Claude Code on two MacBooks and two servers, the servers reached through [Herdr](../terminal/tmux-herdr.md#remote-machines). Everything under `~/.claude/` that I care about is in my [chezmoi](../terminal/terminal-setup.md#chezmoi) dotfiles, so all four behave the same:
 
 | File | What it holds |
 |---|---|
@@ -12,11 +12,12 @@ I run Claude Code on the Mac and on two servers, the servers reached through [He
 | `~/.claude/CLAUDE.md` | My global instructions (see [Shared memory](#shared-memory-across-machines)). |
 | `~/.claude/hooks/`, `statusline-combined.sh` | The [rm hook](#safety-hook-confirm-recursive-rm) and the [statusline](#statusline). |
 | `~/.claude/skills/`, `commands/` | My [skills](skills.md) and slash commands. |
+| `~/.claude/mods/` | My own [mods](plugins.md#my-own-mods). |
 
-`.chezmoiignore` keeps all of this on exactly those three machines. Clusters and other servers where I don't run Claude get none of it:
+`.chezmoiignore` keeps all of this on exactly those four machines. Clusters and other servers where I don't run Claude get none of it:
 
 ```text title=".chezmoiignore (excerpt)"
-{{- if not (has .chezmoi.hostname (list "<mac>" "<server-1>" "<server-2>")) }}
+{{- if not (has .chezmoi.hostname (list "<mac-1>" "<mac-2>" "<server-1>" "<server-2>")) }}
 .claude/settings.json
 .claude/statusline-combined.sh
 .claude/hooks
@@ -46,6 +47,7 @@ Other settings worth knowing about:
 - `"permissions": {"defaultMode": "auto"}` starts every session in auto mode. A classifier checks each action instead of asking me about every command. Recursive `rm` still always asks, because of the [hook](#safety-hook-confirm-recursive-rm).
 - `"skillOverrides"` turns off skills I don't want Claude to pick automatically, such as the bundled Office/PDF skills and a couple of my older ones (see [Skills](skills.md)).
 - `"theme": "dark-ansi"` uses the terminal's own ANSI colours, like everything else.
+- `"tui": "fullscreen"` makes the fullscreen renderer the default.
 
 ## Shared memory across machines
 
@@ -176,10 +178,11 @@ The hook doesn't prompt by itself. It replies with `permissionDecision: "ask"`, 
 
 ## Statusline
 
-The statusline shows the [caveman and ponytail](plugins.md) mode badges plus my plan usage on one line:
+The statusline shows the logged-in account, the [caveman and ponytail](plugins.md) mode badges and my plan usage on one line:
 
-<pre class="terminal-preview"><span class="c172">[CAVEMAN]</span> <span class="c108">[PONYTAIL]</span>  <span class="dim">·</span>  <span class="green">session 42%</span><span class="dim"> · 2h10m</span> · <span class="green">weekly 18%</span> · <span class="dim">$3.2 session</span></pre>
+<pre class="terminal-preview"><span class="cyan">example</span>  <span class="dim">·</span>  <span class="c172">[CAVEMAN]</span> <span class="c108">[PONYTAIL]</span>  <span class="dim">·</span>  <span class="green">session 42%</span><span class="dim"> · 2h10m</span> · <span class="green">weekly 18%</span> · <span class="dim">$3.2 session</span></pre>
 
+- **Account:** which Claude account this session is logged in to, as the first part of its email domain (`me@example.com` shows `example`). It's read from `.claude.json`, in `CLAUDE_CONFIG_DIR` if that's set and in the home directory otherwise. Handy with more than one account.
 - **Caveman badge:** `[CAVEMAN]`, or `[CAVEMAN:ULTRA]` etc. at levels other than `full`. If `/caveman-stats` has run at least once, the lifetime tokens saved follow the badge. Set `CAVEMAN_STATUSLINE_SAVINGS=0` to hide that.
 - **Ponytail badge:** `[PONYTAIL]` in green, or `[PONYTAIL:LITE]` etc. at other levels. `ULTRA` shows in amber. It comes from `hooks/ponytail-statusline.sh`, which ships with the plugin. It doesn't use the JSON from Claude Code, so the wrapper calls it without piping anything in.
 - **Usage:** how much of the 5-hour session quota is used and when it resets, the weekly quota, and this session's cost. Percentages turn yellow at 75% and red at 90%.
@@ -188,12 +191,16 @@ Claude Code only accepts one `statusLine` command, so a small wrapper script bui
 
 ```bash title="~/.claude/statusline-combined.sh"
 #!/bin/bash
-# Combined statusline: caveman + ponytail badges + usage from Claude Code's own rate_limits JSON.
+# Combined statusline: account + caveman + ponytail badges + usage from Claude Code's own rate_limits JSON.
 INPUT=$(cat)
 
 CAVEMAN=$(printf '%s' "$INPUT" | bash "$HOME/.claude/plugins/marketplaces/caveman/src/hooks/caveman-statusline.sh" 2>/dev/null)
 PONYTAIL=$(bash "$HOME/.claude/plugins/marketplaces/ponytail/hooks/ponytail-statusline.sh" 2>/dev/null)
 BADGES="$CAVEMAN${CAVEMAN:+${PONYTAIL:+ }}$PONYTAIL"
+
+# Account label: first part of the logged-in email's domain.
+CFG_JSON="${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/.claude.json}"
+ACCOUNT=$(jq -r '.oauthAccount.emailAddress // empty | split("@")[1] | split(".")[0]' "${CFG_JSON:-$HOME/.claude.json}" 2>/dev/null)
 
 USAGE=$(printf '%s' "$INPUT" | jq -r '
   def col(p): if p >= 90 then "\u001b[31m" elif p >= 75 then "\u001b[33m" else "\u001b[32m" end;
@@ -205,13 +212,12 @@ USAGE=$(printf '%s' "$INPUT" | jq -r '
     (.cost.total_cost_usd // empty | "\u001b[2m$\(. * 100 | round / 100) session\u001b[0m")
   ] | join(" · ")' 2>/dev/null)
 
-if [ -n "$BADGES" ] && [ -n "$USAGE" ]; then
-  printf '%s  \033[2m·\033[0m  %s' "$BADGES" "$USAGE"
-elif [ -n "$BADGES" ]; then
-  printf '%s' "$BADGES"
-else
-  printf '%s' "$USAGE"
-fi
+SEP='  \033[2m·\033[0m  '
+OUT=""
+for part in "${ACCOUNT:+\033[36m$ACCOUNT\033[0m}" "$BADGES" "$USAGE"; do
+  [ -n "$part" ] && OUT="$OUT${OUT:+$SEP}$part"
+done
+printf "%b" "$OUT"
 ```
 
 Make the wrapper executable with `chmod +x ~/.claude/statusline-combined.sh`, then point Claude Code at it:

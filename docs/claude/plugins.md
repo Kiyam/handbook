@@ -142,21 +142,29 @@ To turn one on for a single project, add it to that project's `.claude/settings.
 }
 ```
 
-The global on/off list lives in `settings.json`, which chezmoi manages. A small script installs the enabled plugins on each machine; see [One config, three machines](claude-code-setup.md#one-config-three-machines).
+The global on/off list lives in `settings.json`, which chezmoi manages. A small script installs the enabled plugins on each machine; see [One config, every machine](claude-code-setup.md#one-config-every-machine).
 
-## My own mod: agents-pane
+## My own mods
 
-A mod is a plugin that changes Claude Code's own interface. `agents-pane` adds a side pane listing what subagents and background shells are doing right now: each one's state (running, background, done, failed), how long it's been going, and its latest tool call on one line. Each section shows the 6 newest entries and scrolls with buttons.
+A mod is a plugin that changes Claude Code's own interface or behaviour. I have four:
 
-It lives in my dotfiles at `~/.claude/mods/agents-pane` and isn't in a marketplace. Claude Code loads it from that folder through an environment variable in `settings.json`:
+| Mod | What it does |
+|---|---|
+| `agents-pane` | A side pane listing what subagents and background shells are doing right now: each one's state (running, background, done, failed), how long it's been going, and its latest tool call on one line. Each section shows the 6 newest entries and scrolls with buttons. |
+| `jobs-pane` | A side pane of the current project's jobs on the [clusters](../hpc/working-on-clusters.md), checked over SSH every two minutes. It reads `squeue`, or the process list on a server without Slurm, and keeps only jobs running from that project's folder. Array tasks collapse into one row. |
+| `inline-plots` | When a Bash command writes PNGs inside the project, shows them in the terminal under that command, up to four at a time. |
+| `project-rules` | Guards for chosen projects: blocks `git commit` and `git push` unless I asked for them, blocks heavy Python runs on a machine that isn't meant for compute, and reminds Claude to update the project's status note after submitting jobs. |
+
+They live in my dotfiles under `~/.claude/mods/` and aren't in a marketplace. Claude Code loads them through an environment variable in `settings.json`, a colon-separated list of folders:
 
 ```json title="~/.claude/settings.json (excerpt)"
 {
   "env": {
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/agents-pane"
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/agents-pane:~/.claude/mods/jobs-pane:~/.claude/mods/inline-plots:~/.claude/mods/project-rules"
   }
 }
 ```
 
-The pane doesn't open at session start. `/agents-pane` toggles it, so it's only there when lots of agents are running.
+Neither pane opens at session start: `/agents-pane` and `/jobs-pane` toggle them.
 
+`jobs-pane` and `project-rules` each read a `projects.json` in their own folder that says which projects they apply to. Those files name private projects and hosts, so they stay out of the dotfiles. Without one, `project-rules` does nothing.

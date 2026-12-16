@@ -11,5 +11,6 @@
 }
 .terminal-preview .dim { opacity: 0.6; }
 .terminal-preview .green { color: #a6da95; }
+.terminal-preview .cyan { color: #8bd5ca; }
 .terminal-preview .c172 { color: #d78700; } /* xterm-256 colour 172 */
 .terminal-preview .c108 { color: #87af87; } /* xterm-256 colour 108 */

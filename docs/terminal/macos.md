@@ -24,6 +24,7 @@ brew install mole
 Some details worth copying:
 
 - The default layout is **accordion**, which stacks windows with a small offset rather than squashing them side by side. This works better on a laptop screen.
+- The config uses `config-version = 2`. Version 2 no longer works out the persistent workspaces from the key bindings, so they have to be listed in `persistent-workspaces`.
 - Gaps are set per monitor: bigger on the external display, tight on the laptop.
 - `on-window-detected` rules make small utility apps (Finder, authenticator apps, the VPN client) float instead of tiling.
 - [JankyBorders](https://github.com/FelixKratz/JankyBorders) is started from `after-startup-command` and draws a border around the focused window, so you can see which one has focus.
