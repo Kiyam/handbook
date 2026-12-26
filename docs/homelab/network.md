@@ -18,6 +18,25 @@ Two locations, on one [Tailscale](index.md#tailscale) tailnet:
 | `os-mdns-repeater`, `os-udpbroadcastrelay` | Let discovery traffic (AirPlay, Chromecast, printers, game streaming) cross between VLANs. |
 | `os-wol` | Wake-on-LAN from the web UI, for machines that sleep. |
 
+### When CrowdSec blocks something you need
+
+A ban on the router applies to the whole LAN. Once, every server at home lost access to one API with "connection refused", while it worked fine from elsewhere. CrowdSec had banned the API's address for a supposed port scan, most likely a false positive.
+
+If a single outside service is unreachable from every machine at home, check the router first (as root):
+
+```bash
+pfctl -t crowdsec_blocklists -T test <ip>     # is it blocked?
+cscli alerts list --ip <ip>                   # why?
+```
+
+If it's a false positive, lift the ban and add the service to an allowlist. Only do this for ranges you've confirmed belong to it:
+
+```bash
+cscli decisions delete --ip <ip>
+cscli allowlists create <name> -d "why this is here"
+cscli allowlists add <name> <ip-or-range>
+```
+
 ## DNS: AdGuard Home
 
 [AdGuard Home](https://adguard.com/en/adguard-home/overview.html) is a DNS server that blocks ads and trackers for every device on the network, phones and TVs included, without installing anything on them.

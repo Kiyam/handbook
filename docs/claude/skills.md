@@ -37,8 +37,11 @@ Installed with the [skills CLI](https://github.com/vercel-labs/skills), which pu
 
 ```bash
 npx skills add vercel-labs/skills      # find-skills: search for and install more skills
-npx skills add ogulcancelik/herdr      # herdr: lets Claude drive Herdr panes and agents
 ```
+
+## Rex
+
+`rex skill setup --agent claude` installs a `rex` skill that lets Claude open tabs and splits, run commands in them and read their output. The skill is a stub that asks the installed `rex` for its guide, so it stays current when Rex updates. It isn't in my dotfiles: run the command once on each machine. More on [Rex](../terminal/rex.md#claude-code).
 
 ## Hunk
 
@@ -64,7 +67,7 @@ description: Walk through the changes in the open Hunk session using the hunk-re
 Use the hunk-review skill to walk me through the changes in my open Hunk session. $ARGUMENTS
 ```
 
-With `hunk diff --watch` open in another pane, `/hunk` (or `/hunk focus on the error handling`) has Claude walk through its own changes inside that window. The skill controls an open Hunk window but never starts one, because the viewer is interactive. Open Hunk first. The full workflow is on [Hunk → Reviewing Claude's changes](../terminal/hunk.md#reviewing-claudes-changes). For the other direction, sending my own review notes back to Claude, see the [herdr-hunk-diff](../terminal/tmux-herdr.md#plugins) plugin.
+With `hunk diff --watch` open in another pane, `/hunk` (or `/hunk focus on the error handling`) has Claude walk through its own changes inside that window. The skill controls an open Hunk window but never starts one, because the viewer is interactive. Open Hunk first. The full workflow is on [Hunk → Reviewing Claude's changes](../terminal/hunk.md#reviewing-claudes-changes). For the other direction, sending my own review notes back to Claude, see [my notes to Claude](../terminal/hunk.md#the-other-direction-my-notes-to-claude).
 
 The symlink and the command are in my dotfiles too. chezmoi stores the skill as a `symlink_` entry, so on a new machine install Hunk *before* running `chezmoi update`, or the link points at nothing.
 

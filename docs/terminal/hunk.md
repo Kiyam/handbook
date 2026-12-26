@@ -106,13 +106,13 @@ The workflow:
 
 ### The other direction: my notes to Claude
 
-The [herdr-hunk-diff](tmux-herdr.md#plugins) plugin does the reverse of `/hunk`. With a Claude pane focused in [Herdr](tmux-herdr.md#herdr):
+I can also review first and hand Claude my comments:
 
-1. `prefix` `H` opens a Hunk review of that agent's worktree in a pane beside it. `prefix` `A` reviews staged changes instead, and `prefix` `C` the last commit.
-2. Leave notes as usual with `c` on any line.
-3. `prefix` `S` sends every unsent note to that Claude session as one prompt, each tied to its file and line.
+1. In [Rex](rex.md#hunk-in-a-split), `prefix` `H` opens Hunk in a split beside the Claude pane, in the same folder. `prefix` `A` shows staged changes instead, and `prefix` `C` the last commit.
+2. Leave notes with `c` on any line.
+3. Tell Claude to read them and act on them. It runs `hunk session comment list --repo . --type user`, which gives each note with its file and line.
 
-So `/hunk` is Claude explaining its changes to me, and the plugin is me sending review comments back to Claude.
+So `/hunk` is Claude explaining its changes to me, and this is me sending review comments back to Claude.
 
 !!! tip "The skill only controls Hunk, it doesn't open it"
     The skill tells Claude not to start `hunk diff` itself, because that's an interactive program for you. If Claude says there's no session, open Hunk in a terminal first.

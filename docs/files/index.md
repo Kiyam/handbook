@@ -24,12 +24,14 @@ flowchart LR
     pbsA -. "PBS sync job" .-> pbsB
 ```
 
+This is the target. Site B isn't running yet: see [Backups](backups.md#the-goal-two-backup-nas-boxes-two-sites).
+
 The NAS holds the primary copy of everything. [Syncthing](sync.md) puts its folders onto devices, and [Samba](samba.md) shares them with apps on other machines. Neither of those is a backup.
 
 | Page | Job |
 |---|---|
 | [File sync](sync.md) | **Syncthing** keeps the same folders on every device that needs them, with the NAS as the always-on hub. |
 | [Samba](samba.md) | **SMB shares** let other machines and apps use the NAS's files without their own copy. |
-| [Backups](backups.md) | **restic** for files and **Proxmox Backup Server** for VMs and LXCs, to two NAS boxes at two physical sites. |
+| [Backups](backups.md) | **restic** for files and **Proxmox Backup Server** for VMs and LXCs, to a separate backup NAS, with a second site planned. |
 
 Each layer does one job. Sync and shares make files *available*. Only the backups make them *safe*.

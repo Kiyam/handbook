@@ -2,7 +2,8 @@
 
 Terminal multiplexers keep sessions alive after you disconnect and split one terminal into windows and panes.
 
-I used to use **tmux**, but have since switched to **Herdr**. It's much better at managing several AI coding agents side by side, and at working across remote servers from one window. The tmux setup is still [further down](#tmux) for posterity, but I don't use it anymore.
+!!! info "No longer used"
+    I went from **tmux** to **Herdr**, and in December 2026 from Herdr to [Rex](rex.md). Herdr is still installed as a fallback, and tmux is gone from all my machines. This page is kept for posterity and describes both as I last used them.
 
 ## Herdr
 
@@ -16,7 +17,7 @@ brew install herdr
 
 Herdr passes the kitty graphics protocol through, so inline images (`kitten icat`, image previews in Neovim) work inside its panes. It sets `TERM_PROGRAM=herdr`, though, so tools that decide from the environment whether the terminal can show images may need forcing. In snacks.nvim that's `image.force = true`.
 
-My config tones the UI down, uses the terminal's colours (so it inherits Ghostty's Catppuccin palette), and binds keys for three plugins:
+My config tones the UI down, uses the terminal's colours (so it inherits the terminal's Catppuccin palette), and binds keys for three plugins:
 
 ```toml title="~/.config/herdr/config.toml"
 onboarding = false
@@ -53,7 +54,7 @@ command = "jhochenbaum.hunkdiff.review"
 # prefix+shift+s send-review, prefix+shift+c review:commit, prefix+shift+a review:staged
 ```
 
-The whole file, plugins included, is in my [chezmoi](terminal-setup.md#chezmoi) dotfiles and goes to every machine I run Herdr on.
+The whole file, plugins included, is still in my [chezmoi](terminal-setup.md#chezmoi) dotfiles, apart from the script that installed the third-party plugins.
 
 ### Plugins
 
@@ -89,7 +90,7 @@ path=($HOME/.local/bin $HOME/.hunk/bin $HOME/.nvm/versions/node/*/bin(Nn[-1]) $p
 
 #### Pinning
 
-Third-party plugins run code on every machine, so I read each one first and **pin it to the commit I reviewed**. A chezmoi `run_onchange` script installs them, and it reruns whenever a pinned ref changes:
+Third-party plugins run code on every machine, so I read each one first and **pin it to the commit I reviewed**. A chezmoi `run_onchange` script installed them, and reran whenever a pinned ref changed:
 
 ```bash title="run_onchange_after_herdr-install-plugins.sh"
 #!/bin/sh
@@ -171,7 +172,7 @@ herdr machine reconnect <computer_name>  # redo SSH auth in this terminal if a m
 - **One-off attach** without saving a profile: `herdr --remote <computer_name>`.
 
 !!! tip "Claude Code integration"
-    Install Herdr's Claude integration **on each machine where Claude Code runs**, not just on the Mac. It adds a small `SessionStart` hook script to `~/.claude/hooks/` that tells Herdr which Claude session is running in which pane, so panes map to the right conversation. My chezmoi-managed `settings.json` only adds the hook entry on machines where that script exists (see [Claude Code setup](../claude/claude-code-setup.md#herdr-integration)):
+    Install Herdr's Claude integration **on each machine where Claude Code runs**, not just on the Mac. It adds a small `SessionStart` hook script to `~/.claude/hooks/` that tells Herdr which Claude session is running in which pane, so panes map to the right conversation. My chezmoi-managed `settings.json` only adds the hook entry on machines that have that script and don't have Rex (see [Claude Code setup](../claude/claude-code-setup.md#rex-integration)):
 
     ```bash
     herdr integration install claude
@@ -189,7 +190,7 @@ herdr update --handoff
 ## tmux
 
 !!! info "No longer used"
-    This is my old tmux setup, kept for posterity. I've switched to [Herdr](#herdr).
+    This is my old tmux setup, kept for posterity. I moved to [Herdr](#herdr), and then to [Rex](rex.md).
 
 !!! warning "Older computing clusters"
     TPM and many of its plugins need a fairly recent tmux. On some older computing clusters, the system tmux is far too old, and installing a new enough version yourself (without root, with old compilers and libraries) can be a real challenge.

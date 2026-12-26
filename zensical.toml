@@ -15,8 +15,9 @@ nav = [
     { "Terminal setup" = "terminal/terminal-setup.md" },
     { "Neovim" = "terminal/neovim.md" },
     { "macOS extras" = "terminal/macos.md" },
-    { "tmux & Herdr" = "terminal/tmux-herdr.md" },
+    { "Rex" = "terminal/rex.md" },
     { "Hunk" = "terminal/hunk.md" },
+    { "tmux & Herdr (old)" = "terminal/tmux-herdr.md" },
   ] },
   { "Claude" = [
     "claude/index.md",

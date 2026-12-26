@@ -28,6 +28,7 @@ ntfy is a publish/subscribe push service. You send an HTTP POST to a *topic*, an
       - NTFY_ENABLE_LOGIN=true
       - NTFY_BEHIND_PROXY=true
       - NTFY_CACHE_FILE=/var/lib/ntfy/cache.db
+      - NTFY_MESSAGE_SIZE_LIMIT=16k               # default 4k is too small for emailed reports
       - NTFY_ATTACHMENT_CACHE_DIR=/var/lib/ntfy/attachments
     volumes:
       - $DOCKERDIR/ntfy:/var/lib/ntfy
@@ -35,6 +36,8 @@ ntfy is a publish/subscribe push service. You send an HTTP POST to a *topic*, an
 
 - **`deny-all`**: by default nobody can read or write any topic. Add a user and an access token for each sender with `ntfy user add` and `ntfy token add`.
 - **`NTFY_UPSTREAM_BASE_URL`**: iOS only allows Apple's push service, so a self-hosted server sends a tiny "poll now" message via `ntfy.sh`. The notification content itself never leaves your server.
+
+- **`NTFY_MESSAGE_SIZE_LIMIT`**: long emails forwarded by [Mailrise](#mailrise-for-things-that-only-send-email) went over the 4K default. ntfy answered with an HTTP 500, and the NAS's mail queue retried the same message for days.
 
 Sending from anywhere is one `curl`:
 
@@ -84,8 +87,27 @@ smtp_tls_security_level = encrypt
 | [Beszel](https://beszel.dev) | Email via Mailrise | CPU, memory, disk or temperature thresholds on any server, or an agent going offline |
 | NAS (OMV) | Email via Mailrise | SMART warnings, filesystem usage, service failures |
 | SnapRAID | Email via Mailrise | Each nightly sync/scrub report |
-| Backrest | Built-in hooks per plan (Shoutrrr, so ntfy works) | A backup or check failing. Worth turning on. |
+| Backrest | [Command hook](#backrest-a-hook-that-survives-quotes) with `curl` | A backup or check failing |
 | Scripts | `curl` | Whatever they need to |
+
+## Backrest: a hook that survives quotes
+
+[Backrest](../files/backups.md#restic-and-backrest) can run a command when a backup succeeds or fails, with the details in a template variable. The obvious version works in testing and fails when it matters:
+
+```bash
+curl -d "{{ .Summary }}" https://ntfy.<domain>/backups     # don't
+```
+
+Real error messages contain quotes. The first one ends the string, `curl` reads the rest as its own options, and no alert is sent. Pass the text on stdin through a quoted heredoc instead, so the shell doesn't interpret any of it:
+
+```bash
+curl -s -H "Authorization: Bearer <token>" -H "Title: Backrest" \
+     --data-binary @- https://ntfy.<domain>/backups <<'BACKREST_EOF'
+{{ .Summary }}
+BACKREST_EOF
+```
+
+Test a hook with a real failure, not only a success. An alert can't report a job that never ran, so also [check the snapshots](../files/backups.md#check-the-snapshots-not-just-the-alerts).
 
 ## systemd: get told when a timer job fails
 

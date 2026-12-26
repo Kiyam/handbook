@@ -165,7 +165,7 @@ export VISUAL='nvim'
 
 ### Clipboard over SSH (OSC 52)
 
-Yanking on a remote server normally can't reach the clipboard on your laptop. OSC 52 is a terminal escape sequence that sends the yanked text *through the terminal* to the local clipboard. It works over SSH and inside tmux, as long as the terminal allows it, which Ghostty does with [`clipboard-write = allow`](terminal-setup.md#terminal-emulator-ghostty).
+Yanking on a remote server normally can't reach the clipboard on your laptop. OSC 52 is a terminal escape sequence that sends the yanked text *through the terminal* to the local clipboard. It works over SSH, as long as the terminal supports it. [Rex](rex.md) advertises it in its terminfo entry, and Ghostty needs [`clipboard-write = allow`](terminal-setup.md#fallback-ghostty).
 
 ```lua title="lua/config/options.lua"
 vim.opt.clipboard = "unnamedplus"

@@ -44,7 +44,7 @@ flowchart LR
 | Router | [OPNsense](https://opnsense.org) | Firewall, router and DNS for the main site, and a Tailscale exit node. See [Network](network.md). |
 | Proxmox host 1 | [Proxmox VE](https://www.proxmox.com) | The services: the Docker host, the workstation, the NAS and the UniFi controller. See [Proxmox](proxmox.md). |
 | Docker host | Ubuntu Server VM with an NVIDIA GPU passed through | Runs the whole [Docker stack](docker.md). The GPU is used for Immich ML, Frigate, Whisper and Ollama. |
-| Workstation | Ubuntu VM | Remote desktop (xrdp) and SSH for heavier work, such as running Claude Code over [Herdr](../terminal/tmux-herdr.md#remote-machines). |
+| Workstation | Ubuntu VM | Remote desktop (xrdp) and SSH for heavier work, such as running Claude Code over [Rex](../terminal/rex.md#remote-machines). |
 | NAS | [OpenMediaVault](https://www.openmediavault.org) VM | The primary copy of photos, files and the family library. Shared over [SMB](../files/samba.md) and synced to devices with [Syncthing](../files/sync.md). |
 | Proxmox host 2 | Proxmox VE | Separate hardware just for [backups](../files/backups.md): a backup NAS VM and Proxmox Backup Server. It also runs a second AdGuard Home and Unbound, so DNS survives the router being down. |
 | Travel router | [GL.iNet](https://www.gl-inet.com) | Router at the studio, also on the tailnet. |
@@ -58,7 +58,7 @@ Link: [tailscale.com](https://tailscale.com)
 
 All my machines are on one [Tailscale](https://tailscale.com) network (a "tailnet"). Every machine gets a stable private IP and a MagicDNS name, and they can reach each other from anywhere without opening ports on the router or setting up a VPN server.
 
-In practice this means `~/.ssh/config` entries simply point at the Tailscale address, and SSH, [Herdr's remote machines](../terminal/tmux-herdr.md#remote-machines) and everything else work the same at home or away:
+In practice this means `~/.ssh/config` entries simply point at the Tailscale address, and SSH, [Rex's remote machines](../terminal/rex.md#remote-machines) and everything else work the same at home or away:
 
 ```text title="~/.ssh/config"
 Host <computer_name>

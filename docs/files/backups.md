@@ -11,7 +11,10 @@ Backups are done with two tools: **[restic](#restic-and-backrest)** for files, a
 
 ## The goal: two backup NAS boxes, two sites
 
-Every device is backed up to **two separate NAS boxes at two different physical locations**, joined by [Tailscale](../homelab/index.md#tailscale). Either site can burn down, flood or be burgled, and a full, versioned copy of everything still exists at the other.
+The target is every device backed up to **two separate NAS boxes at two different physical locations**, joined by [Tailscale](../homelab/index.md#tailscale). Either site can then burn down, flood or be burgled, and a full, versioned copy still exists at the other.
+
+!!! warning "Second site pending"
+    Only site A is running at the moment, so there's no full offsite copy yet. Site B will start small: a Raspberry Pi 4 with a USB disk enclosure, holding one restic repository for the irreplaceable files, reached over Tailscale.
 
 ```mermaid
 flowchart LR
@@ -144,6 +147,13 @@ The source directories are mounted into the Backrest container read-only:
       - XDG_CACHE_HOME=/cache
 ```
 
+!!! warning "Keep `known_hosts` outside the container"
+    SFTP needs the backup NAS's host key. If `known_hosts` only exists inside the container, recreating the container loses it and every backup then fails with `Host key verification failed`. Put the file in the mounted `.ssh` folder and set the repository's **Known Hosts File** field in Backrest to `/.ssh/known_hosts`:
+
+    ```bash
+    ssh-keyscan <backup-nas> >> $DOCKERDIR/backrest/.ssh/known_hosts   # check the fingerprint against the NAS
+    ```
+
 !!! danger "Save the repository password somewhere else"
     restic encrypts everything with the repository password. Without it the backup is unreadable, including by you. Keep it in your password manager, and **not only** on the machine being backed up.
 
@@ -158,6 +168,30 @@ restic ls latest /backup_data/paperless             # browse
 restic restore latest --target /tmp/restore --include /backup_data/paperless
 restic mount /mnt/restic                            # or browse every snapshot as a folder
 ```
+
+### Check the snapshots, not just the alerts
+
+In December 2026 two of my Backrest instances made no successful backup for 12 days, and nothing told me. The host key was gone (above), and the alert hook itself broke on the error text (see the [quote-safe hook](../homelab/notifications.md#backrest-a-hook-that-survives-quotes)). No alert is not proof of a backup, so now and then look at the date of the newest snapshot:
+
+```bash
+restic snapshots --latest 1
+```
+
+### "Damaged pack": check the disk first
+
+If `restic check` reports a damaged pack with `ciphertext verification failed`, don't run `restic repair packs` straight away. A pack's filename is the SHA-256 of its contents, so you can test the file itself. On the backup NAS, read it past the page cache:
+
+```bash
+dd if=<repo>/data/<xx>/<pack-id> iflag=direct bs=1M | sha256sum    # should print <pack-id>
+```
+
+If the hash matches, the copy on disk is fine and only the cached copy in RAM was bad. Drop it from the cache and check again:
+
+```bash
+dd if=<repo>/data/<xx>/<pack-id> iflag=nocache count=0
+```
+
+This happened to me with exactly one flipped bit. A good file that reads back wrong points at the hardware, with RAM the first suspect, so run a memory test.
 
 ## Proxmox backups
 
@@ -196,6 +230,15 @@ exclude /tmp/
 ```
 
 OMV's SnapRAID plugin runs a nightly script that does `diff`, then `sync`, then a `scrub` once a week that re-reads everything and checks it against parity, and emails the result. It can also refuse to sync when a run would delete or change more files than a threshold (*delete/update threshold* in the plugin, where `0` turns the check off). Setting it means a mass deletion or ransomware run doesn't get written into the parity, so the files can still be recovered from it.
+
+When a scrub finds silent errors, the affected blocks stay marked bad until they're fixed, and every later scrub reports a failure. The plugin's plain **Fix** button goes through the whole array for hours and doesn't clear those marks. Use its *silent errors* action, or the command line. OMV keeps its config in a non-standard place, so pass it explicitly:
+
+```bash
+C=/etc/snapraid/<config>.conf          # see ls /etc/snapraid/
+sudo snapraid -c $C status             # any bad blocks?
+sudo snapraid -c $C -e fix             # repair only the blocks marked bad
+sudo snapraid -c $C -p bad scrub       # re-check them, which clears the marks
+```
 
 Why SnapRAID rather than RAID or ZFS here:
 

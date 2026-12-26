@@ -2,13 +2,19 @@
 
 Bare terminal can be quite challenging to navigate, but there are a bunch of nice to haves that can make it both more aesthetic, but also more efficient.
 
-tmux and Herdr (the new kid in town) get [their own page](tmux-herdr.md), and so does [Neovim](neovim.md). We’re not going to cover installing oh-my-zsh itself as it's so ubiquitous, but the plugins I use with it are below. I (Kiyam) typically manage my dotfiles with [`chezmoi`](#chezmoi) which is covered later on, but if you don’t want to read all of the below feel free to just look at my dotfiles repo: [Kiyam/dotfiles](https://github.com/Kiyam/dotfiles)
+My terminal and multiplexer is [Rex](rex.md), which has its own page, and so does [Neovim](neovim.md). We’re not going to cover installing oh-my-zsh itself as it's so ubiquitous, but the plugins I use with it are below. I (Kiyam) typically manage my dotfiles with [`chezmoi`](#chezmoi) which is covered later on, but if you don’t want to read all of the below feel free to just look at my dotfiles repo: [Kiyam/dotfiles](https://github.com/Kiyam/dotfiles)
 
-## Terminal emulator: Ghostty
+## Terminal emulator: Rex
+
+I use [Rex](rex.md) as both terminal and multiplexer. Its theme (Catppuccin Macchiato) and font are set in the app.
+
+**A Nerd Font** is what makes the icons from `eza --icons` and the prompt show up properly instead of as boxes. Any [Nerd Font](https://www.nerdfonts.com) works. For mine, run `brew install --cask font-space-mono-nerd-font`.
+
+### Fallback: Ghostty
 
 Link: [ghostty.org](https://ghostty.org)
 
-Fast, native, and needs very little config. Mine is the whole file:
+My terminal before Rex, still installed as a fallback. Fast, native, and needs very little config. Mine is the whole file:
 
 ```ini title="~/.config/ghostty/config"
 theme = Catppuccin Macchiato
@@ -19,9 +25,8 @@ clipboard-read = allow
 clipboard-write = allow
 ```
 
-- **A Nerd Font** is what makes the icons from `eza --icons`, the prompt and tmux show up properly instead of as boxes. Any [Nerd Font](https://www.nerdfonts.com) works. For mine, run `brew install --cask font-space-mono-nerd-font`.
 - **`ssh-terminfo,ssh-env`** fixes the classic "unknown terminal type" / broken backspace problem when you SSH into a server that has never heard of Ghostty. `ssh-terminfo` installs Ghostty's terminfo on the remote host, and `ssh-env` falls back to a compatible `TERM` when that isn't possible.
-- **`clipboard-read/write = allow`** lets programs use the clipboard through OSC 52 without a prompt every time. This is how copying in Neovim or tmux on a *remote* machine ends up in the Mac's clipboard (see the [Neovim](neovim.md) and [tmux](tmux-herdr.md) pages).
+- **`clipboard-read/write = allow`** lets programs use the clipboard through OSC 52 without a prompt every time. This is how copying in Neovim on a *remote* machine ends up in the Mac's clipboard (see [Neovim](neovim.md#clipboard-over-ssh-osc-52)).
 
 ## Shell: zsh
 
@@ -72,17 +77,17 @@ Spaceship is a prompt that shows git branch and status, the language versions in
 plugins=(
   git
   urltools
-  bgnotify
+  bgnotify                 # macOS only
   zsh-autosuggestions
   zsh-vi-mode
-  zsh-syntax-highlighting
+  zsh-syntax-highlighting  # must be last
 )
 source $ZSH/oh-my-zsh.sh
 ```
 
 - `git`: lots of short git aliases (`gst`, `gco`, `gp`, …).
 - `urltools`: `urlencode` / `urldecode` on the command line.
-- `bgnotify`: sends a desktop notification when a long-running command finishes and the terminal isn't focused. Great for builds.
+- `bgnotify`: sends a desktop notification when a long-running command finishes and the terminal isn't focused. Great for builds. My chezmoi template only loads it on macOS, since headless servers have no notification daemon.
 - [`zsh-autosuggestions`](https://github.com/zsh-users/zsh-autosuggestions): suggests the rest of the command in grey from your history. Press → to accept.
 - [`zsh-vi-mode`](https://github.com/jeffreytse/zsh-vi-mode): proper vim keybindings on the command line (`Esc`, then `b`, `w`, `ciw`, …).
 - [`zsh-syntax-highlighting`](https://github.com/zsh-users/zsh-syntax-highlighting): colours commands as you type them, and turns a typo'd command red *before* you hit enter.
@@ -215,7 +220,7 @@ The `zstyle` line adds a dim "Completing …" header above each group of complet
 
     Link: [www.chezmoi.io](https://www.chezmoi.io/)
 
-    Another note, for config files, like a .zshrc file, typically this would live in `~/.zshrc` , but, thanks to the whole `$XDG_CONFIG_HOME` convention, which typically points to `~/.config/` , we can store files in a .config folder instead making the home folder `~/`  much neater. So a .zshrc file could live instead at `~/.config/zsh/.zshrc` . Tmux however is a bit odd in that it needs `~/.config/tmux/tmux.conf` without the usual dot in front of the tmux.conf file.
+    Another note, for config files, like a .zshrc file, typically this would live in `~/.zshrc` , but, thanks to the whole `$XDG_CONFIG_HOME` convention, which typically points to `~/.config/` , we can store files in a .config folder instead making the home folder `~/`  much neater. So a .zshrc file could live instead at `~/.config/zsh/.zshrc` .
 
     As a headstart, this is my dotfiles repo, and you can see how some templating has been handled for use across hypatia and a few other linux machines/mac etc: [Kiyam/dotfiles](https://github.com/Kiyam/dotfiles)
 
@@ -227,7 +232,7 @@ The `zstyle` line adds a dim "Completing …" header above each group of complet
     brew bundle --file="$(chezmoi source-path)/Brewfile"
     ```
 
-    The Brewfile only lists what the configs actually call, not everything installed on my Mac. Things Homebrew doesn't ship (Claude Code, oh-my-zsh and its plugins, rustup, node through nvm, Hunk, the `uv tool` installs) are listed in the repo's README. Claude Code and Herdr plugins install themselves during `chezmoi apply` once `claude` and `herdr` are on the PATH, so run `chezmoi apply` again if they were missing the first time.
+    The Brewfile only lists what the configs actually call, not everything installed on my Mac. Things Homebrew doesn't ship (Claude Code, oh-my-zsh and its plugins, rustup, node through nvm, Hunk, the `uv tool` installs) are listed in the repo's README. Some steps during `chezmoi apply` only run once their tool is on the PATH: Claude Code plugins need `claude`, and Rex's terminfo and Claude hook need `rex`. Run `chezmoi apply` again after installing them.
 
 ## Smaller swaps
 
@@ -246,15 +251,15 @@ Same idea as `eza` and `bat`: better versions of everyday tools.
 
 ## One colour scheme everywhere
 
-Everything uses [Catppuccin](https://catppuccin.com) **Macchiato**, so the terminal, prompt, file listings, fuzzy finder, tmux and editor all match:
+Everything uses [Catppuccin](https://catppuccin.com) **Macchiato**, so the terminal, prompt, file listings, fuzzy finder and editor all match:
 
 | Where | How |
 |---|---|
-| Ghostty | `theme = Catppuccin Macchiato` (built into Ghostty, no theme file needed) |
+| Rex | Set in the app's settings |
+| Ghostty (fallback) | `theme = Catppuccin Macchiato` (built into Ghostty, no theme file needed) |
 | File colours (`eza`, completions) | `export LS_COLORS="$(vivid generate catppuccin-macchiato)"` |
 | fzf | The `FZF_DEFAULT_OPTS` colours above |
-| tmux ([old setup](tmux-herdr.md#tmux)) | The [catppuccin/tmux](https://github.com/catppuccin/tmux) plugin with `@catppuccin_flavor "macchiato"` |
 | Neovim | `colorscheme = "catppuccin-macchiato"` |
-| btop, Herdr | Their `TTY` / `terminal` themes, which inherit Ghostty's palette |
+| btop, Claude Code | Their `TTY` / `dark-ansi` themes, which inherit the terminal's palette |
 
-The simplest trick is the last row: wherever a tool offers a "use the terminal's colours" theme, pick it, and it follows Ghostty automatically.
+The simplest trick is the last row: wherever a tool offers a "use the terminal's colours" theme, pick it, and it follows the terminal automatically.

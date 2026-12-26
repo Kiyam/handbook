@@ -24,9 +24,9 @@ flowchart LR
     | Personal files | Documents I want on every laptop |
     | Shared family library | One library the whole family can read and add to |
     | Lightroom | Catalog and photos, so either laptop can edit |
-    | Code | Projects that aren't in git, or not yet |
     | Emulator saves | Continue a game on a different device |
 
+- **No code.** Code lives in git remotes instead. I used to sync a code folder too, and removed it.
 - **Send & receive everywhere.** Every device can change files. For a folder that should only flow one way (a phone's camera roll, say), set that device to *Send Only* and the NAS to *Receive Only*.
 - **Apps read the synced folders over [SMB](samba.md).** Immich and Photoview on the Docker host mount the photo folders from the NAS rather than syncing their own copy.
 

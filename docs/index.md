@@ -6,11 +6,12 @@ Personal, public notes and guides — things I've set up once and want to be abl
 
 Shell tools, editor and dotfiles.
 
-- [Terminal setup](terminal/terminal-setup.md) — Ghostty, zsh, chezmoi, fzf, zoxide, Atuin and friends
+- [Terminal setup](terminal/terminal-setup.md) — zsh, chezmoi, fzf, zoxide, Atuin and friends
 - [Neovim](terminal/neovim.md) — what Vim/Neovim is, how to quit, and my LazyVim setup
 - [macOS extras](terminal/macos.md) — AeroSpace tiling, LinearMouse, Boring Notch, Mole
-- [tmux & Herdr](terminal/tmux-herdr.md) — Herdr with plugins and remote machines, plus my old tmux setup
+- [Rex](terminal/rex.md) — terminal and multiplexer in one, with remote machines
 - [Hunk](terminal/hunk.md) — terminal diff viewer for reviewing Claude's changes
+- [tmux & Herdr](terminal/tmux-herdr.md) — my old multiplexer setups
 
 ## [Claude](claude/index.md)
 

@@ -217,7 +217,7 @@ Some notes on what's in it:
 
 ## Living on old clusters
 
-Older clusters run things like CentOS 7, with zsh 5.0 and a tmux too old for plugins, and you have no root. I handle that in three ways:
+Older clusters run things like CentOS 7, with zsh 5.0 and tools too old for modern plugins, and you have no root. I handle that in three ways:
 
 - **Per-host [chezmoi](../terminal/terminal-setup.md#chezmoi) templates.** The same dotfiles work everywhere, with host checks that turn features off where they'd break:
 
@@ -242,4 +242,4 @@ Older clusters run things like CentOS 7, with zsh 5.0 and a tmux too old for plu
     fi
     ```
 
-- **Build into `~/.local`.** For a tool the cluster lacks, the usual `./configure --prefix=$HOME/.local && make && make install` works. Expect to build its dependencies (ncurses, libevent and so on) the same way first. This is what made tmux a pain (see [tmux & Herdr](../terminal/tmux-herdr.md)). For anything bigger than one tool, a [container](containers.md) is less work.
+- **Build into `~/.local`.** For a tool the cluster lacks, the usual `./configure --prefix=$HOME/.local && make && make install` works. Expect to build its dependencies (ncurses, libevent and so on) the same way first. This is what made [tmux](../terminal/tmux-herdr.md#tmux) a pain when I still used it. For anything bigger than one tool, a [container](containers.md) is less work.

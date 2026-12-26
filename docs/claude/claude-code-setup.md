@@ -4,7 +4,7 @@ How the rest of my [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
 
 ## One config, every machine
 
-I run Claude Code on two MacBooks and two servers, the servers reached through [Herdr](../terminal/tmux-herdr.md#remote-machines). Everything under `~/.claude/` that I care about is in my [chezmoi](../terminal/terminal-setup.md#chezmoi) dotfiles, so all four behave the same:
+I run Claude Code on two MacBooks and two servers, the servers reached through [Rex](../terminal/rex.md#remote-machines). Everything under `~/.claude/` that I care about is in my [chezmoi](../terminal/terminal-setup.md#chezmoi) dotfiles, so all four behave the same:
 
 | File | What it holds |
 |---|---|
@@ -48,6 +48,26 @@ Other settings worth knowing about:
 - `"skillOverrides"` turns off skills I don't want Claude to pick automatically, such as the bundled Office/PDF skills and a couple of my older ones (see [Skills](skills.md)).
 - `"theme": "dark-ansi"` uses the terminal's own ANSI colours, like everything else.
 - `"tui": "fullscreen"` makes the fullscreen renderer the default.
+
+## Several accounts on one machine
+
+`CLAUDE_CONFIG_DIR` points Claude Code at a different config folder, and each folder has its own login. An alias per account is enough:
+
+```bash title="~/.config/zsh/.zshrc"
+alias claude-work="CLAUDE_CONFIG_DIR=$HOME/.claude-work claude"
+```
+
+To avoid maintaining the config twice, the second folder is mostly symlinks to the first:
+
+```bash
+mkdir ~/.claude-work
+for f in CLAUDE.md settings.json hooks plugins skills commands mods projects; do
+  ln -s ~/.claude/$f ~/.claude-work/$f
+done
+claude-work     # then log in with the other account
+```
+
+Linking `projects` shares auto-memory and `--resume` history between the accounts, so leave it out if they should stay separate. Never link `.credentials.json`: that's the login itself. The [statusline](#statusline) shows which account a session uses.
 
 ## Shared memory across machines
 
@@ -114,17 +134,17 @@ Projects I work on with Claude have a `CLAUDE.md` at their root. Claude reads it
 
 For example, the `CLAUDE.md` for my [homelab Docker stack](../homelab/docker.md) says to always restart services from the repo root and never with `-f compose/<file>.yml`, because the included files can't see the root networks. The `claude-md-management` [plugin](plugins.md#other-plugins) helps keep these files current.
 
-## Herdr integration
+## Rex integration
 
-On every machine where I run Claude inside [Herdr](../terminal/tmux-herdr.md#herdr), `herdr integration install claude` adds a `SessionStart` hook script, so Herdr knows which Claude session lives in which pane. See [Remote machines](../terminal/tmux-herdr.md#remote-machines).
-
-The hook entry in `settings.json` is added by the chezmoi template **only if the script exists**, so a machine without Herdr doesn't get an error at every session start:
+On every machine where I run Claude inside [Rex](../terminal/rex.md), a `SessionStart` hook tells Claude which pane it's in. `rex skill setup --agent claude` normally adds it, but chezmoi manages my `settings.json`, so the template has the entry instead. It's added **only if `rex` is installed**:
 
 ```text title="private_settings.json.tmpl (excerpt)"
-{{ if stat (joinPath .chezmoi.homeDir ".claude/hooks/herdr-agent-state.sh") }}
-  ,{"type":"command","command":"bash '{{ .chezmoi.homeDir }}/.claude/hooks/herdr-agent-state.sh' session","timeout":10}
+{{ if lookPath "rex" }}
+  ,{"hooks":[{"type":"command","command":"/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'","timeout":5}]}
 {{ end }}
 ```
+
+`lookPath` runs when chezmoi applies the template, so on a new machine install Rex *before* `chezmoi apply`. Machines with [Herdr](../terminal/tmux-herdr.md#herdr) but no Rex still get Herdr's hook.
 
 ## Safety hook: confirm recursive `rm`
 
