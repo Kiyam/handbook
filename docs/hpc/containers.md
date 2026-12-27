@@ -49,7 +49,7 @@ From: nvcr.io/nvidia/cuda:12.6.3-devel-ubuntu22.04
     pip install --no-cache-dir "jax[cuda12]==0.5.3"
 
     # On aarch64 the default PyPI torch wheel is CPU-only, so always use the CUDA index
-    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu126
+    pip install --no-cache-dir torch==2.6.0 --index-url https://download.pytorch.org/whl/cu126
 
     pip install --no-cache-dir -c /opt/constraints.txt matplotlib numpyro healpy
     pip install --no-cache-dir -c /opt/constraints.txt /opt/codes/mylib
@@ -84,7 +84,7 @@ The sections:
 | `%labels` / `%help` | — | Metadata, shown with `apptainer inspect` and `apptainer run-help`. |
 
 !!! tip "Things that made a difference"
-    - **Pin versions.** Pass a `constraints.txt` (`pip install -c`) so rebuilding in six months gives you the same environment.
+    - **Pin versions.** Pin JAX and PyTorch in the `.def` itself and everything else in a `constraints.txt` (`pip install -c`), so rebuilding in six months gives you nearly the same environment. For exactly the same one, keep the `.sif`: apt packages and the dependencies JAX and PyTorch pull in can still move.
     - **Clean up at the end of `%post`.** Compilers, `-dev` headers and copied source code are only needed while building. Purging them and the apt lists saves hundreds of MB.
     - **`--no-cache-dir` on every `pip install`.** Otherwise the pip cache ends up inside the image.
     - **A CPU-only variant** from `From: ubuntu:22.04` without the CUDA wheels is *much* smaller: about 0.6 GB, against about 7.7 GB for the GPU image. Use it for CPU partitions and quick tests.
@@ -123,7 +123,10 @@ apptainer exec --nv myproject.sif python my_script.py
 # Interactive shell inside the container
 apptainer shell --nv myproject.sif
 
-# Use the %runscript
+# Use the %runscript, with GPU access
+apptainer run --nv myproject.sif my_script.py
+
+# Same, but without --nv, so no GPU: fine for CPU work
 ./myproject.sif my_script.py
 
 # Make another directory visible inside the container
