@@ -25,19 +25,12 @@ Newer general-purpose ones:
 | `writing-for-agents` | How to write skills, `CLAUDE.md` and `AGENTS.md` so an agent actually follows them. |
 | `teach` | Teaches me a topic over several sessions. The current folder becomes a teaching workspace: a mission, HTML lessons, reference sheets and records of what I've learned so far. |
 | `retro` | A retrospective on a coding session. It suggests changes to the agent's environment (checks, navigation pointers, tooling, steering files) so the same mistakes don't happen next time. |
+| `cold-read` | Gives a document to a fresh agent with no context. It paraphrases the argument first, then lists where it got lost. A wrong paraphrase means the text is unclear. |
 | `sheet-music` | Looks a piece up on IMSLP and files it into my sheet music library, files whatever is in its inbox, or tidies the whole library. |
 
 `paper-summariser` and `jax-review` are switched **off** with `skillOverrides` in `settings.json`, so Claude doesn't pick them automatically. Paper notes now go through the research wiki. `arxiv-rag` is still on, for building a corpus from a `.bib` file.
 
 All of them live in my [dotfiles](../terminal/terminal-setup.md#chezmoi), so `chezmoi update` puts them on every machine where I run Claude Code. Skill scripts declare their Python dependencies inline ([PEP 723](https://peps.python.org/pep-0723/)) and run with `uv run`, so nothing has to be installed globally on each machine.
-
-## From the skills CLI
-
-Installed with the [skills CLI](https://github.com/vercel-labs/skills), which puts them in `~/.agents/skills/` and symlinks them into each agent's skills folder, so other coding agents can use them too:
-
-```bash
-npx skills add vercel-labs/skills      # find-skills: search for and install more skills
-```
 
 ## Rex
 

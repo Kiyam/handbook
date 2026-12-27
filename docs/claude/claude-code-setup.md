@@ -34,8 +34,11 @@ set -e
 for p in claude-md-management pyright-lsp session-report swift-lsp; do
   claude plugin install "$p@claude-plugins-official" >/dev/null
 done
-# Third-party marketplaces are declared in settings.json (extraKnownMarketplaces)
-for p in caveman@caveman ponytail@ponytail; do
+# Third-party marketplaces are declared in settings.json (extraKnownMarketplaces),
+# but a newly declared one is not fetched until it is added.
+claude plugin marketplace list | grep -q 'google/elephant-goldfish-model' ||
+  claude plugin marketplace add google/elephant-goldfish-model >/dev/null
+for p in caveman@caveman ponytail@ponytail egm@egm; do
   claude plugin install "$p" >/dev/null
 done
 ```
@@ -45,6 +48,7 @@ done
 Other settings worth knowing about:
 
 - `"permissions": {"defaultMode": "auto"}` starts every session in auto mode. A classifier checks each action instead of asking me about every command. Recursive `rm` still always asks, because of the [hook](#safety-hook-confirm-recursive-rm).
+- `"disableClaudeAiConnectors": true` keeps connectors from my claude.ai account out of Claude Code, including any added there later. They still work on claude.ai. MCP servers I add myself, like Zotero, aren't affected.
 - `"skillOverrides"` turns off skills I don't want Claude to pick automatically, such as the bundled Office/PDF skills and a couple of my older ones (see [Skills](skills.md)).
 - `"theme": "dark-ansi"` uses the terminal's own ANSI colours, like everything else.
 - `"tui": "fullscreen"` makes the fullscreen renderer the default.

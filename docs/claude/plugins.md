@@ -105,6 +105,21 @@ It needs `node` on the PATH of non-interactive shells for its hooks. Without it,
 ??? note "Changing the default level"
     Set `PONYTAIL_DEFAULT_MODE` (`lite`/`full`/`ultra`/`off`), or add a `defaultMode` field to `~/.config/ponytail/config.json`. The default is `full`. By default the rules are also injected into subagents. To limit which agent types get them, set `PONYTAIL_SUBAGENT_MATCHER` to a regex.
 
+## EGM (on trial)
+
+Repo: [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model)
+
+Design documents reviewed by fresh agents that haven't seen the conversation, so they catch what the author assumed. I'm trying it on software packages with written specs. Its skills only run when called:
+
+| Command | What it does |
+|---|---|
+| `/egm:egm-drift-report docs/` | Compares the docs with the current code and writes a report. Changes neither. |
+| `/egm:egm-review <file.md>` | Reviews a design or plan in stages before anything gets built. |
+| `/egm:egm-brainstorm <idea>` | Works an idea into a short brief. |
+| `/egm:egm <task>` | Picks the workflow itself. |
+
+A full review starts several agents that each read the document and often the code, so it uses a lot of tokens. Reports are written to the current folder. For papers and notes I use my own, much smaller [`/cold-read`](skills.md#my-own).
+
 ## Other plugins
 
 From the official `claude-plugins-official` marketplace, which is available by default. These are on everywhere:
